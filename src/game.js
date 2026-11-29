@@ -10,6 +10,7 @@ export function start(section) {
   const scoreEl = section.querySelector('.score');
   const callout = section.querySelector('.callout');
   const serveBtn = section.querySelector('.serve');
+  const confetti = section.querySelector('.confetti');
   const renderer = createRenderer(canvas);
   if (!renderer) { section.classList.add('nogl'); return; }
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -47,13 +48,14 @@ export function start(section) {
 
   function serve() {
     if (phase !== 'ready' && phase !== 'over') return;
-    if (phase === 'over') { score = [0, 0]; scoreEl.textContent = 'you 0 : 0 nhat'; }
+    if (phase === 'over') { score = [0, 0]; scoreEl.textContent = 'you 0 : 0 Nhat'; }
     hold();
     ball.v.set(0, 1.7, 0);
     ball.g = G; ball.curve = 0;
     phase = 'toss';
     serveBtn.hidden = true;
     callout.textContent = '';
+    callout.classList.remove('win');
   }
 
   function strike(side) {
@@ -87,7 +89,7 @@ export function start(section) {
     if (phase !== 'live') return;
     phase = 'dead';
     score[winner < 0 ? 0 : 1]++;
-    scoreEl.textContent = `you ${score[0]} : ${score[1]} nhat`;
+    scoreEl.textContent = `you ${score[0]} : ${score[1]} Nhat`;
     say(text || (winner < 0 ? 'Your point.' : 'Nhat’s point.'));
     if (!still) slow = 0.7;
     deadAt = clock;
@@ -96,7 +98,10 @@ export function start(section) {
   function settle() {
     if (score[0] >= WIN || score[1] >= WIN) {
       phase = 'over';
-      say(score[0] > score[1] ? 'You win!' : 'Nhat wins.');
+      const won = score[0] > score[1];
+      say(won ? 'You win!' : 'Nhat wins.');
+      callout.classList.toggle('win', won);
+      if (won && !still) celebrate();
       serveBtn.textContent = 'Rematch';
     } else {
       phase = 'ready';
@@ -105,6 +110,15 @@ export function start(section) {
     rallyN = 0;
     hold();
     serveBtn.hidden = false;
+  }
+
+  function celebrate() {
+    const colors = ['#e8763a', '#f4efe4', '#1a4f84', '#ffe45c', '#c8302a'];
+    confetti.innerHTML = Array.from({ length: 80 }, () => {
+      const x = Math.random() * 100, drift = (Math.random() - 0.5) * 240;
+      return `<i style="left:${x}%;background:${colors[Math.floor(Math.random() * colors.length)]};--x:${drift}px;--r:${Math.random() * 900 - 450}deg;--d:${1.6 + Math.random() * 1.6}s;animation-delay:${Math.random() * 0.4}s"></i>`;
+    }).join('');
+    setTimeout(() => { confetti.innerHTML = ''; }, 4000);
   }
 
   function onBounce(side) {
